@@ -1,0 +1,1126 @@
+<title>Parafusos em Tamanho Real</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: prancheta técnica — cabeçalho, seletores em fichas, palco de desenho em largura total, ficha técnica abaixo */
+:root {
+  --paper: #eef1f3;
+  --sheet: #fbfcfc;
+  --ink: #17222c;
+  --muted: #5a6873;
+  --rule: #cfd6db;
+  --line: #24527d;        /* traço do desenho */
+  --dim: #b4441c;         /* cotas */
+  --accent: #24527d;
+  --accent-ink: #ffffff;
+  --steel-1: #fbefb6;
+  --steel-2: #d8b54a;
+  --steel-3: #8f6d17;
+  --ok: #1f7a4a;
+  --ok-bg: #e2f2e9;
+  --warn: #8a5a00;
+  --warn-bg: #fdf1d8;
+  --bad: #a3261c;
+  --bad-bg: #fbe3df;
+  --pop: #2b4cff;
+  --pop-ink: #ffffff;
+  --pop-soft: #e7ebff;
+  --ruler: #f6e7a8;
+  --ruler-line: #3b3420;
+  --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12171c; --sheet: #182027; --ink: #e4eaee; --muted: #95a3ad; --rule: #2c3842;
+    --line: #8cbbe6; --dim: #f08a5d; --accent: #8cbbe6; --accent-ink: #0d1720;
+    --steel-1: #f3e19a; --steel-2: #c49b33; --steel-3: #7a5a10;
+    --ok: #6fd39c; --ok-bg: #173325; --warn: #f2c063; --warn-bg: #3a2d12; --bad: #f28b80; --bad-bg: #3d1a17;
+    --ruler: #4a4120; --ruler-line: #f1e3a8;
+    --pop: #8fa2ff; --pop-ink: #0b1030; --pop-soft: #1f2752;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12171c; --sheet: #182027; --ink: #e4eaee; --muted: #95a3ad; --rule: #2c3842;
+  --line: #8cbbe6; --dim: #f08a5d; --accent: #8cbbe6; --accent-ink: #0d1720;
+  --steel-1: #f3e19a; --steel-2: #c49b33; --steel-3: #7a5a10;
+  --ok: #6fd39c; --ok-bg: #173325; --warn: #f2c063; --warn-bg: #3a2d12; --bad: #f28b80; --bad-bg: #3d1a17;
+  --ruler: #4a4120; --ruler-line: #f1e3a8;
+  --pop: #8fa2ff; --pop-ink: #0b1030; --pop-soft: #1f2752;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font: 15px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; }
+h1 { font: 800 clamp(26px, 4vw, 38px)/1.05 var(--f-display); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+.sub { margin: 4px 0 0; color: var(--muted); max-width: 62ch; }
+.tag { font: 500 12px var(--f-mono); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+
+.panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; }
+.pickers { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 760px) { .pickers { grid-template-columns: minmax(0,1fr); } }
+.group h2 { font: 700 13px var(--f-display); text-transform: uppercase; letter-spacing: .08em; margin: 0 0 10px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: 500 14px var(--f-mono); font-variant-numeric: tabular-nums;
+  min-width: 58px; padding: 8px 10px; border-radius: 6px;
+  border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer;
+  display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15;
+}
+.chip small { font-size: 10.5px; color: var(--muted); }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.chip[aria-pressed="true"] small { color: inherit; opacity: .8; }
+.chip.suspect { border-style: dashed; border-color: var(--warn); }
+.chip.suspect small { color: var(--warn); }
+.chip.suspect[aria-pressed="true"] { background: var(--warn-bg); color: var(--warn); border-style: solid; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--dim); outline-offset: 2px; }
+
+.alert { border-radius: 8px; padding: 12px 14px; font-size: 14px; display: flex; flex-direction: column; gap: 8px; }
+.alert.warn { background: var(--warn-bg); color: var(--ink); border: 1px solid var(--warn); }
+.alert.bad { background: var(--bad-bg); color: var(--ink); border: 1px solid var(--bad); }
+.alert.info { background: var(--paper); border: 1px solid var(--rule); }
+.alert strong { color: inherit; }
+.alert .title { font-weight: 600; }
+.alert.warn .title { color: var(--warn); }
+.alert.bad .title { color: var(--bad); }
+.alert p { margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.btn {
+  font: 500 14px var(--f-body); padding: 8px 12px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--rule); background: var(--sheet); color: var(--ink);
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; }
+.seg .btn { border: 0; border-radius: 0; border-right: 1px solid var(--rule); }
+.seg .btn:last-child { border-right: 0; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; }
+.toolbar .lbl { font: 500 12px var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; }
+.status { font: 500 13px var(--f-mono); padding: 6px 10px; border-radius: 999px; }
+.status.ok { background: var(--ok-bg); color: var(--ok); }
+.status.warn { background: var(--warn-bg); color: var(--warn); }
+
+.stage-head { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; align-items: baseline; }
+.stage-title { font: 700 20px var(--f-display); margin: 0; font-variant-numeric: tabular-nums; }
+.scale-badge { font: 600 13px var(--f-mono); padding: 4px 9px; border-radius: 5px; }
+.scale-badge.real { background: var(--ok-bg); color: var(--ok); }
+.scale-badge.notreal { background: var(--bad-bg); color: var(--bad); }
+.stage {
+  margin-top: 10px; overflow: auto; border-radius: 6px; background: var(--sheet);
+  background-image:
+    linear-gradient(var(--rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 24px 24px; background-position: -1px -1px;
+  border: 1px solid var(--rule); padding: 12px; max-height: 80vh;
+}
+.stage svg { display: block; }
+.stage.dim svg { opacity: .3; }
+.alerts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+
+/* SVG classes */
+.s-body { fill: url(#steel); stroke: var(--line); stroke-width: .25; stroke-linejoin: round; }
+.s-crest { stroke: var(--steel-3); stroke-width: .18; fill: none; }
+.s-hidden { stroke: var(--line); stroke-width: .18; stroke-dasharray: .8 .5; fill: none; }
+.s-center { stroke: var(--line); stroke-width: .15; stroke-dasharray: 4 .8 .6 .8; fill: none; opacity: .8; }
+.s-head { fill: url(#steelR); stroke: var(--line); stroke-width: .25; }
+.s-cross { fill: var(--steel-3); stroke: var(--line); stroke-width: .15; }
+.s-dim { stroke: var(--dim); stroke-width: .18; fill: none; }
+.s-arrow { fill: var(--dim); }
+.s-dimtxt { fill: var(--dim); font: 500 2.5px var(--f-mono); }
+.s-lbl { fill: var(--muted); font: 500 2.1px var(--f-mono); letter-spacing: .05px; }
+.s-ruler { fill: var(--ruler); stroke: var(--ruler-line); stroke-width: .15; }
+.s-tick { stroke: var(--ruler-line); stroke-width: .15; }
+.s-rtxt { fill: var(--ruler-line); font: 500 2.4px var(--f-mono); }
+.s-stamp { fill: none; stroke: var(--bad); stroke-width: .5; }
+.s-stamptxt { fill: var(--bad); font: 700 4px var(--f-display); letter-spacing: .3px; }
+.s-card { fill: var(--steel-1); stroke: var(--line); stroke-width: .3; }
+.s-chip { fill: var(--ruler); stroke: var(--ruler-line); stroke-width: .2; }
+
+.lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 760px) { .lower { grid-template-columns: minmax(0,1fr); } }
+.lower h2, .calib h2 { font: 700 17px var(--f-display); margin: 0 0 10px; }
+dl.spec { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 6px 16px; margin: 0; }
+dl.spec dt { color: var(--muted); font-size: 14px; }
+dl.spec dd { margin: 0; font: 500 14px var(--f-mono); font-variant-numeric: tabular-nums; }
+ul.notes { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--ink); max-width: 70ch; }
+ul.notes li::marker { color: var(--muted); }
+
+.calib { border: 2px solid var(--accent); }
+.calib-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
+.calib-stage { margin: 14px 0; overflow-x: auto; padding: 10px; background: var(--paper); border-radius: 6px; }
+.calib-stage svg { display: block; }
+.slider-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.slider-row input[type=range] { flex: 1 1 220px; min-width: 0; accent-color: var(--accent); }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.field { display: inline-flex; align-items: center; gap: 6px; }
+.field input { width: 90px; padding: 7px 8px; border-radius: 6px; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); font: 500 14px var(--f-mono); }
+.hint { color: var(--muted); font-size: 13.5px; margin: 6px 0 0; max-width: 72ch; }
+@media (prefers-reduced-motion: no-preference) { .chip, .btn, .mode, .gauge { transition: background .12s, border-color .12s; } }
+
+/* ----- topo ----- */
+.top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 18px var(--f-display); letter-spacing: -0.01em; }
+.brand svg { width: 32px; height: 32px; flex: none; }
+.modeseg .btn { padding: 8px 14px; }
+.modeseg .btn[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+
+/* ----- wizard ----- */
+.wiz { display: flex; flex-direction: column; gap: 16px; }
+.wiz-prog { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sp { display: flex; flex-direction: column; gap: 6px; font: 500 12px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); min-width: 0; }
+.sp i { display: block; height: 5px; border-radius: 99px; background: var(--rule); }
+.sp.done i { background: var(--pop); }
+.sp.cur i { background: linear-gradient(90deg, var(--pop) 50%, var(--rule) 50%); }
+.sp.cur, .sp.done { color: var(--ink); }
+.sp span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wiz-card { background: var(--sheet); border: 1px solid var(--rule); border-radius: 22px; padding: clamp(20px, 4.5vw, 48px); display: flex; flex-direction: column; gap: 18px; }
+.wiz-card.enter { animation: wIn .35s ease-out; }
+@keyframes wIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .wiz-card.enter { animation: none; } }
+.w-eyebrow { font: 600 12.5px var(--f-mono); color: var(--pop); text-transform: uppercase; letter-spacing: .1em; margin: 0; }
+.w-title { font: 800 clamp(30px, 5.4vw, 54px)/1.02 var(--f-display); letter-spacing: -0.025em; margin: 0; text-wrap: balance; max-width: 18ch; }
+.w-sub { font-size: clamp(16px, 2vw, 18px); color: var(--muted); margin: 0; max-width: 56ch; }
+.w-stage { background: var(--paper); border-radius: 16px; padding: 18px; overflow: auto; max-height: 85vh; }
+.w-stage svg { display: block; margin: 0 auto; }
+.w-stage.drag svg { touch-action: none; cursor: crosshair; }
+.w-cap { font-size: 13.5px; color: var(--muted); margin: -8px 0 0; text-align: center; }
+.w-adjust { display: flex; align-items: center; gap: 14px; }
+.w-adjust input[type=range] { flex: 1 1 auto; min-width: 0; accent-color: var(--pop); height: 28px; }
+.round { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); font: 500 28px/1 var(--f-body); cursor: pointer; display: grid; place-items: center; }
+.round:hover { border-color: var(--pop); color: var(--pop); }
+.w-read { display: flex; flex-wrap: wrap; gap: 14px 44px; }
+.w-read > div { display: flex; flex-direction: column; }
+.w-big { font: 800 clamp(30px, 5vw, 44px)/1 var(--f-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.w-big.pop { color: var(--pop); }
+.w-lbl { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.w-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); margin: 0; }
+kbd { font: 600 13px var(--f-mono); min-width: 28px; text-align: center; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--rule); border-bottom-width: 2px; background: var(--sheet); color: var(--ink); }
+.w-actions { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 6px; }
+.w-actions .spacer { flex: 1 1 auto; }
+.btn-pop { font: 600 16px var(--f-body); padding: 14px 28px; border-radius: 999px; border: 0; background: var(--pop); color: var(--pop-ink); cursor: pointer; }
+.btn-pop:hover { filter: brightness(1.08); }
+.btn-pop:disabled { opacity: .35; cursor: not-allowed; filter: none; }
+.btn-ghost { font: 500 15px var(--f-body); padding: 13px 20px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
+.btn-ghost:hover { border-color: var(--ink); }
+.link { font: 500 14.5px var(--f-body); background: none; border: 0; padding: 6px 2px; color: var(--pop); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.w-note { font-size: 14.5px; padding: 10px 14px; border-radius: 10px; margin: 0; }
+.w-note.ok { background: var(--ok-bg); color: var(--ok); }
+.w-note.warn { background: var(--warn-bg); color: var(--ink); }
+.w-picks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.w-picks > span { color: var(--muted); font-size: 14px; margin-right: 4px; }
+.pill { font: 500 14px var(--f-mono); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.pill:hover { border-color: var(--pop); }
+.pill[aria-pressed="true"] { background: var(--pop); border-color: var(--pop); color: var(--pop-ink); }
+.w-intro { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 24px; align-items: center; }
+.w-intro > div:first-child { display: flex; flex-direction: column; gap: 18px; }
+@media (max-width: 720px) { .w-intro { grid-template-columns: minmax(0, 1fr); } .w-hero { order: -1; max-width: 340px; } }
+.w-hero svg { width: 100%; height: auto; display: block; }
+.w-need { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.w-need li { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; border-top: 1px solid var(--rule); padding-top: 10px; }
+.w-need b { font: 600 16px var(--f-body); min-width: 9.5em; }
+.w-need span { color: var(--muted); }
+.specs { display: flex; flex-wrap: wrap; gap: 8px; }
+.specs span { font: 500 14px var(--f-mono); padding: 7px 12px; border-radius: 999px; background: var(--paper); }
+.specs b { font: 600 13px var(--f-body); color: var(--muted); margin-right: 6px; }
+.search { display: flex; flex-direction: column; gap: 12px; background: var(--pop-soft); border-radius: 16px; padding: 18px; }
+.search h3 { margin: 0; font: 700 14px var(--f-display); text-transform: uppercase; letter-spacing: .08em; }
+.search p { margin: 0; }
+.search-box { display: flex; gap: 8px; flex-wrap: wrap; }
+.search-box output { flex: 1 1 260px; min-width: 0; font: 500 16px var(--f-mono); background: var(--sheet); border-radius: 10px; padding: 12px 14px; user-select: all; overflow-wrap: anywhere; }
+.search-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.search-links a { color: var(--pop); font-weight: 600; }
+.mismatch { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: center; }
+.mismatch span { color: var(--muted); }
+.retry { border: 2px solid var(--pop); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.retry h3 { margin: 0; font: 700 20px var(--f-display); }
+.retry p { margin: 0; color: var(--muted); }
+.retry-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .retry-opts { grid-template-columns: minmax(0, 1fr); } }
+.opt { text-align: left; cursor: pointer; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; font: 400 14px var(--f-body); }
+.opt b { font: 700 17px var(--f-display); }
+.opt span { color: var(--muted); }
+.opt:hover { border-color: var(--pop); }
+.aff-note { font-size: 12.5px; color: var(--muted); margin: 0; flex-basis: 100%; }
+.buy { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; border: 2px solid var(--pop); border-radius: 16px; padding: 18px; }
+.buy-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 260px; }
+.buy h3 { margin: 0; font: 700 20px var(--f-display); }
+.buy p { margin: 0; }
+.buy .btn-pop { text-decoration: none; }
+.res-title { font: 800 clamp(44px, 9vw, 92px)/0.95 var(--f-display); letter-spacing: -0.03em; margin: 0; font-variant-numeric: tabular-nums; }
+.s-ruler2 { fill: var(--sheet); stroke: var(--rule); stroke-width: .2; }
+.s-dot { fill: var(--rule); }
+.s-dot.on { fill: var(--pop); }
+.s-mk { stroke: var(--pop); stroke-width: .45; }
+.s-mkh { fill: var(--pop); }
+.s-headc { fill: var(--pop-soft); stroke: var(--pop); stroke-width: .3; }
+.s-snapc { fill: none; stroke: var(--muted); stroke-width: .15; stroke-dasharray: .6 .5; }
+.s-cross2 { stroke: var(--muted); stroke-width: .12; }
+.s-cardw { fill: var(--pop-soft); stroke: var(--pop); stroke-width: .35; }
+.hero-body { fill: url(#heroG); stroke: var(--steel-3); stroke-width: .25; stroke-linejoin: round; }
+.hero-shadow { fill: var(--rule); }
+</style>
+
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" style="fill:var(--pop)"/><rect x="9" y="15.2" width="16" height="3.6" rx="1" style="fill:var(--pop-ink)"/><rect x="15.2" y="9" width="3.6" height="16" rx="1" style="fill:var(--pop-ink)"/></svg>
+      <span>Medidor de Parafusos</span>
+    </div>
+    <div class="seg modeseg" role="group" aria-label="Versão">
+      <button class="btn" data-mode="simple">Medir meu parafuso</button>
+      <button class="btn" data-mode="tech">Modo técnico</button>
+    </div>
+  </header>
+
+  <section id="simpleMode" class="wiz" aria-label="Descobrir meu parafuso">
+    <div class="wiz-prog" id="wProg"></div>
+    <div class="wiz-card" id="wCard"></div>
+  </section>
+
+  <section class="panel pickers" aria-label="Escolha do parafuso" data-tech>
+    <div class="group">
+      <h2>Comprimento</h2>
+      <div class="chips" id="lenChips" role="group" aria-label="Comprimento"></div>
+    </div>
+    <div class="group">
+      <h2>Diâmetro</h2>
+      <div class="chips" id="diaChips" role="group" aria-label="Diâmetro"></div>
+      <div id="diaAlert" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section class="panel calib" id="calib" hidden aria-label="Calibração">
+    <div class="calib-top">
+      <h2 style="margin:0">Calibrar tamanho real</h2>
+      <div class="seg" role="group" aria-label="Método">
+        <button class="btn" id="mCard" aria-pressed="true">Cartão bancário</button>
+        <button class="btn" id="mRuler" aria-pressed="false">Régua física</button>
+      </div>
+    </div>
+    <p class="hint" id="calibHint"></p>
+    <div class="calib-stage" id="calibStage"></div>
+    <div class="slider-row">
+      <button class="btn" id="cMinus2" aria-label="Diminuir bastante">−−</button>
+      <button class="btn" id="cMinus" aria-label="Diminuir um pouco">−</button>
+      <input type="range" id="cRange" min="1.5" max="14" step="0.001" aria-label="Tamanho na tela">
+      <button class="btn" id="cPlus" aria-label="Aumentar um pouco">+</button>
+      <button class="btn" id="cPlus2" aria-label="Aumentar bastante">++</button>
+    </div>
+    <p class="hint mono" id="cReadout"></p>
+    <div class="row" id="measureRow" style="margin-top:8px" hidden>
+      <span>Ou meça a linha de referência com sua régua:</span>
+      <span class="field"><input id="cMeasured" type="number" inputmode="decimal" step="0.5" min="5" placeholder="ex.: 96"> mm</span>
+      <button class="btn" id="cApplyMeasure">Ajustar pela medida</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" id="cSave">Salvar calibração</button>
+      <button class="btn" id="cCancel">Cancelar</button>
+      <button class="btn" id="cReset">Voltar ao padrão (96 dpi)</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Desenho" data-tech>
+    <div class="toolbar">
+      <div class="row">
+        <span class="lbl">Escala</span>
+        <div class="seg" role="group" aria-label="Escala">
+          <button class="btn" data-zoom="1">1:1 real</button>
+          <button class="btn" data-zoom="2">2×</button>
+          <button class="btn" data-zoom="4">4×</button>
+          <button class="btn" data-zoom="fit">Ajustar</button>
+        </div>
+      </div>
+      <div class="row">
+        <span class="lbl">Posição</span>
+        <div class="seg" role="group" aria-label="Orientação">
+          <button class="btn" data-orient="auto">Auto</button>
+          <button class="btn" data-orient="h">Deitado</button>
+          <button class="btn" data-orient="v">Em pé</button>
+        </div>
+      </div>
+      <div class="row">
+        <span class="status" id="calStatus"></span>
+        <button class="btn" id="openCalib">Calibrar</button>
+      </div>
+    </div>
+    <div class="alerts" id="stageAlerts"></div>
+    <div class="stage-head" style="margin-top:14px">
+      <h3 class="stage-title" id="stageTitle"></h3>
+      <span class="scale-badge" id="scaleBadge"></span>
+    </div>
+    <div class="stage" id="stage"></div>
+  </section>
+
+  <section class="lower" data-tech>
+    <div class="panel">
+      <h2>Ficha técnica</h2>
+      <dl class="spec" id="spec"></dl>
+    </div>
+    <div class="panel">
+      <h2>Limitações</h2>
+      <ul class="notes">
+        <li>Sem calibração, o navegador assume 96 pixels CSS por polegada. Em notebooks, celulares e monitores 4K o tamanho real pode errar 20–40%.</li>
+        <li>A calibração vale para esta tela e este nível de zoom do navegador. Se mudar de monitor, girar o aparelho com zoom ou usar Ctrl/⌘ +/−, recalibre.</li>
+        <li>Zoom com pinça no celular ou tablet invalida a escala 1:1. O aviso aparece quando ele é detectado.</li>
+        <li>Em telas pequenas, parafusos longos (até 90 mm mais a vista da cabeça) não cabem na largura: use "Em pé" ou role o desenho.</li>
+        <li>O desenho usa proporções típicas da norma DIN 7997 / ISO para parafuso de madeira escareado. Cabeça, passo e ponta variam entre fabricantes; confira a embalagem.</li>
+        <li>Opções copiadas do anúncio de referência (parafuso para madeira/MDF Philips 6,0 × 90, aço bicromatizado). Os diâmetros 35 e 40 mm aparecem no anúncio, mas não são validados automaticamente: o app pergunta o que eles significam.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var LENGTHS = [14, 16, 20, 25, 30, 35, 40, 45, 50, 60, 90];
+  var DIAMS = [
+    { v: 4 }, { v: 3.5 }, { v: 5 }, { v: 6 },
+    { v: 35, suspect: true, alt: 3.5 },
+    { v: 40, suspect: true, alt: 4 }
+  ];
+  var CARD_W = 85.60, CARD_H = 53.98, CARD_R = 3.18;
+  var DEFAULT_PPM = 96 / 25.4;
+  var KEY = "parafuso-calibracao-v1";
+
+  var state = {
+    L: 90, d: 6, dSel: 6, pending: null, literal: false, correctedFrom: null,
+    ppm: DEFAULT_PPM, calibrated: false, calMethod: null, calStale: false,
+    zoom: "1", orient: "auto"
+  };
+  var draft = { ppm: DEFAULT_PPM, method: "card" };
+
+  function fmt(n, dec) {
+    return Number(n).toLocaleString("pt-BR", { minimumFractionDigits: dec || 0, maximumFractionDigits: dec == null ? 2 : dec });
+  }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function screenSig() { return { w: screen.width, h: screen.height, dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100 }; }
+
+  /* ---------- storage ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var c = JSON.parse(raw);
+      if (!c || !(c.ppm > 1 && c.ppm < 20)) return;
+      state.ppm = c.ppm; state.calibrated = true; state.calMethod = c.method;
+      var s = screenSig();
+      if (!c.sig || c.sig.dpr !== s.dpr || c.sig.w !== s.w || c.sig.h !== s.h) state.calStale = true;
+    } catch (e) {}
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ ppm: state.ppm, method: state.calMethod, sig: screenSig(), at: Date.now() })); } catch (e) {}
+  }
+  function clearSaved() { try { localStorage.removeItem(KEY); } catch (e) {} }
+
+  /* ---------- geometry ---------- */
+  function geom(d, L) {
+    var dk = 2 * d;
+    var k = Math.min((dk - d) / 2, 0.3 * L);
+    var p = Math.round(0.42 * d * 10) / 10;
+    var core = 0.62 * d;
+    var shank = 0.8 * d;
+    var pointLen = Math.min(1.4 * d, 0.45 * L);
+    var full = true; // referência do anúncio: rosca praticamente total (parafuso para MDF)
+    var tStart = full ? k + 0.4 : Math.max(k + 1, L - 0.6 * L);
+    var ph = d <= 3 ? "PH1" : d <= 5 ? "PH2" : d <= 8 ? "PH3" : "—";
+    return { d: d, L: L, dk: dk, k: k, p: p, core: core, shank: shank, pointLen: pointLen, full: full, tStart: tStart, tLen: L - tStart, ph: ph };
+  }
+
+  /* ---------- drawing ---------- */
+  function buildSVG(g, orient) {
+    var V = orient === "v";
+    function T(x, y) { return V ? [y, x] : [x, y]; }
+    function pts(list) { return list.map(function (q) { var t = T(q[0], q[1]); return t[0].toFixed(3) + "," + t[1].toFixed(3); }).join(" "); }
+    function line(x1, y1, x2, y2, cls) { var a = T(x1, y1), b = T(x2, y2); return '<line class="' + cls + '" x1="' + a[0].toFixed(3) + '" y1="' + a[1].toFixed(3) + '" x2="' + b[0].toFixed(3) + '" y2="' + b[1].toFixed(3) + '"/>'; }
+    function arrow(x, y, dx, dy) {
+      var len = 1.5, w = 0.5;
+      return '<polygon class="s-arrow" points="' + pts([[x, y], [x - dx * len - dy * w, y - dy * len + dx * w], [x - dx * len + dy * w, y - dy * len - dx * w]]) + '"/>';
+    }
+    // yh: offset in horizontal mode; yv: offset in vertical mode (sign picks side)
+    function txt(x, yh, yv, s, cls) {
+      if (V) {
+        var a = T(x, yv);
+        return '<text class="' + cls + '" x="' + a[0].toFixed(3) + '" y="' + a[1].toFixed(3) + '" text-anchor="' + (yv < 0 ? "end" : "start") + '" dominant-baseline="middle">' + esc(s) + "</text>";
+      }
+      var b = T(x, yh);
+      return '<text class="' + cls + '" x="' + b[0].toFixed(3) + '" y="' + b[1].toFixed(3) + '" text-anchor="middle">' + esc(s) + "</text>";
+    }
+
+    var d = g.d, L = g.L, R = d / 2, Rc = g.core / 2, Rs = g.shank / 2, dk = g.dk, k = g.k, p = g.p;
+    function taper(x) { var s = L - g.pointLen; return x > s ? Math.max(0, (L - x) / g.pointLen) : 1; }
+
+    // outline: top edge (y<0) and bottom edge (y>0), threads offset by half pitch
+    var top = [[0, -dk / 2], [k, -Rs]], bot = [[0, dk / 2], [k, Rs]];
+    var crestsTop = [], crestsBot = [];
+    if (!g.full) { top.push([g.tStart, -Rs]); bot.push([g.tStart, Rs]); }
+    else { top.push([g.tStart, -Rs]); bot.push([g.tStart, Rs]); }
+    var hp = p / 2, i = 0, x;
+    for (x = g.tStart + hp; x < L - 0.01; x += hp, i++) {
+      var f = taper(x);
+      var topOuter = i % 2 === 0, botOuter = !topOuter;
+      var ry = (topOuter ? R : Rc) * f, rb = (botOuter ? R : Rc) * f;
+      top.push([x, -ry]); bot.push([x, rb]);
+      if (topOuter) crestsTop.push([x, -ry]);
+      if (botOuter) crestsBot.push([x, rb]);
+    }
+    var outline = top.concat([[L, 0]]).concat(bot.reverse());
+
+    var out = [];
+    // crest lines (helix suggestion): top crest to next bottom crest
+    var crestSvg = [];
+    for (var c = 0; c < crestsTop.length; c++) {
+      var a = crestsTop[c], b = null;
+      for (var j = 0; j < crestsBot.length; j++) { if (crestsBot[j][0] > a[0]) { b = crestsBot[j]; break; } }
+      if (b) crestSvg.push(line(a[0], a[1], b[0], b[1], "s-crest"));
+    }
+
+    // dimensions & layout constants
+    var gap = Math.max(8, dk * 0.5);
+    var cx = -(dk / 2 + gap);
+    var yL = -(dk / 2 + 6);
+    var R0 = dk / 2 + 5;
+    var xr = Math.ceil((L + 3) / 10) * 10;
+
+    // bounds in screw coords
+    var xmin = cx - dk / 2 - 3, xmax = xr + 4, ymin = yL - (V ? 2 : 5), ymax = R0 + (V ? 14 : 12);
+    if (V) { ymin -= 16; } // room for left-anchored text in vertical mode
+
+    var defs = '<defs>' +
+      '<linearGradient id="steel" gradientUnits="userSpaceOnUse" ' + (V ? 'x1="' + (-dk / 2) + '" y1="0" x2="' + (dk / 2) + '" y2="0"' : 'x1="0" y1="' + (-dk / 2) + '" x2="0" y2="' + (dk / 2) + '"') + '>' +
+      '<stop offset="0" style="stop-color:var(--steel-2)"/><stop offset=".35" style="stop-color:var(--steel-1)"/><stop offset=".7" style="stop-color:var(--steel-2)"/><stop offset="1" style="stop-color:var(--steel-3)"/></linearGradient>' +
+      '<radialGradient id="steelR" cx=".4" cy=".35" r=".75"><stop offset="0" style="stop-color:var(--steel-1)"/><stop offset="1" style="stop-color:var(--steel-2)"/></radialGradient>' +
+      '</defs>';
+
+    // center line
+    out.push(line(-1.5, 0, L + 2, 0, "s-center"));
+    out.push('<polygon class="s-body" points="' + pts(outline) + '"/>');
+    out.push(crestSvg.join(""));
+    // Philips recess hidden lines (side view)
+    var m = 0.55 * dk, depth = Math.min(k * 0.95, 0.6 * d + 0.3);
+    out.push('<polyline class="s-hidden" points="' + pts([[0, -m / 2], [depth, -0.12 * dk], [depth, 0.12 * dk], [0, m / 2]]) + '"/>');
+    out.push(txt(L / 2 + (V ? 0 : 0), R0 + 12.2, -dk / 2 - 2.5, "", "s-lbl"));
+
+    // top view of head
+    var ct = T(cx, 0);
+    out.push('<circle class="s-head" cx="' + ct[0].toFixed(3) + '" cy="' + ct[1].toFixed(3) + '" r="' + (dk / 2).toFixed(3) + '"/>');
+    var aw = 0.13 * dk, al = m / 2;
+    var cross = [[cx - aw / 2, -al], [cx + aw / 2, -al], [cx + aw / 2, -aw / 2], [cx + al, -aw / 2], [cx + al, aw / 2], [cx + aw / 2, aw / 2], [cx + aw / 2, al], [cx - aw / 2, al], [cx - aw / 2, aw / 2], [cx - al, aw / 2], [cx - al, -aw / 2], [cx - aw / 2, -aw / 2]];
+    out.push('<polygon class="s-cross" points="' + pts(cross) + '"/>');
+    out.push(line(cx - dk / 2 - 1.5, 0, cx + dk / 2 + 1.5, 0, "s-center"));
+    out.push(line(cx, -dk / 2 - 1.5, cx, dk / 2 + 1.5, "s-center"));
+    // dk dimension under top view
+    var ydk = dk / 2 + 3;
+    if (V) {
+      // vertical: put dk dim to the left of the head circle
+      out.push(line(cx - dk / 2, -dk / 2 - 2.5, cx + dk / 2, -dk / 2 - 2.5, "s-dim"));
+      out.push(arrow(cx - dk / 2, -dk / 2 - 2.5, -1, 0), arrow(cx + dk / 2, -dk / 2 - 2.5, 1, 0));
+      out.push(txt(cx, 0, -dk / 2 - 3.5, "Ø " + fmt(dk, 1), "s-dimtxt"));
+      out.push(txt(cx, 0, dk / 2 + 1.5, "vista de cima", "s-lbl"));
+    } else {
+      out.push(line(cx - dk / 2, ydk, cx + dk / 2, ydk, "s-dim"));
+      out.push(arrow(cx - dk / 2, ydk, -1, 0), arrow(cx + dk / 2, ydk, 1, 0));
+      out.push(txt(cx, ydk + 3.2, 0, "Ø " + fmt(dk, 1), "s-dimtxt"));
+      out.push(txt(cx, -dk / 2 - 2.2, 0, "VISTA DE CIMA", "s-lbl"));
+    }
+
+    // L dimension
+    out.push(line(0, -dk / 2 - 1, 0, yL - 1.5, "s-dim"));
+    out.push(line(L, -0.8, L, yL - 1.5, "s-dim"));
+    out.push(line(0, yL, L, yL, "s-dim"));
+    out.push(arrow(0, yL, -1, 0), arrow(L, yL, 1, 0));
+    out.push(txt(L / 2, yL - 1.4, yL - 1.4, "L = " + fmt(L, 1) + " mm", "s-dimtxt"));
+
+    // d dimension across thread crest in thread zone
+    var zoneEnd = L - g.pointLen - p;
+    var xd = Math.max(g.tStart + p, (g.tStart + zoneEnd) / 2);
+    if (xd < L - g.pointLen) {
+      out.push(line(xd, -R, xd, R, "s-dim"));
+      out.push(arrow(xd, -R, 0, -1), arrow(xd, R, 0, 1));
+      out.push(txt(xd, R + 2.9, R + 1.2, "Ø " + fmt(d, 1), "s-dimtxt"));
+    }
+    out.push(txt(V ? k + 2 : L * 0.5, -dk / 2 - 1.2, 0, V ? "" : "", "s-lbl"));
+
+    // ruler
+    var rp = [[-2, R0], [xr + 2, R0], [xr + 2, R0 + 9], [-2, R0 + 9]];
+    out.push('<polygon class="s-ruler" points="' + pts(rp) + '"/>');
+    for (var mm = 0; mm <= xr; mm++) {
+      var tl = mm % 10 === 0 ? 4 : mm % 5 === 0 ? 2.7 : 1.6;
+      out.push(line(mm, R0, mm, R0 + tl, "s-tick"));
+      if (mm % 10 === 0) out.push(txt(mm, R0 + 7.3, R0 + 5.6, String(mm / 10), "s-rtxt"));
+    }
+    out.push(txt(xr + (V ? 0 : 0), R0 + 7.3, R0 + 5.6, "", "s-rtxt"));
+    out.push(txt(V ? xr + 2.8 : xr + 1, V ? 0 : R0 + 11.8, R0 + 1.2, "cm", "s-lbl"));
+    out.push(line(L, R0 - 1.5, L, R0 + 9, "s-dim"));
+
+    if (state.literal) {
+      var sx = Math.max(4, L * 0.2);
+      var st = T(sx, 0);
+      out.push('<g><rect class="s-stamp" x="' + (st[0] - 1).toFixed(2) + '" y="' + (st[1] - 4).toFixed(2) + '" width="36" height="6" rx="1"/>' +
+        '<text class="s-stamptxt" x="' + (st[0] + 17).toFixed(2) + '" y="' + (st[1] + .4).toFixed(2) + '" text-anchor="middle">NÃO VALIDADO</text></g>');
+    }
+
+    var vb, w, h;
+    if (V) { vb = [ymin, xmin, ymax - ymin, xmax - xmin]; }
+    else { vb = [xmin, ymin, xmax - xmin, ymax - ymin]; }
+    w = vb[2]; h = vb[3];
+    return { svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb.map(function (n) { return n.toFixed(2); }).join(" ") + '" role="img" aria-label="Desenho do parafuso ' + fmt(d, 1) + ' por ' + fmt(L) + ' milímetros">' + defs + out.join("") + "</svg>", w: w, h: h };
+  }
+
+  /* ---------- UI: pickers ---------- */
+  function renderPickers() {
+    $("lenChips").innerHTML = LENGTHS.map(function (L) {
+      return '<button class="chip" data-len="' + L + '" aria-pressed="' + (state.L === L) + '">' + fmt(L / 10, 1) + ' cm<small>' + L + ' mm</small></button>';
+    }).join("");
+    $("diaChips").innerHTML = DIAMS.map(function (o) {
+      var on = state.pending ? state.pending.v === o.v : (state.dSel === o.v);
+      return '<button class="chip' + (o.suspect ? " suspect" : "") + '" data-dia="' + o.v + '" aria-pressed="' + on + '">' + fmt(o.v, 1) + ' mm<small>' + (o.suspect ? "⚠ suspeito" : "Ø nominal") + '</small></button>';
+    }).join("");
+    renderDiaAlert();
+  }
+
+  function renderDiaAlert() {
+    var box = $("diaAlert");
+    if (state.pending) {
+      var o = state.pending;
+      box.innerHTML = '<div class="alert warn" role="alert"><div class="title">' + fmt(o.v) + ' mm de diâmetro não parece correto</div>' +
+        '<p>Um parafuso para madeira de ' + fmt(o.v) + ' mm de espessura teria cabeça de ~' + fmt(o.v * 2) + ' mm e seria mais grosso que vários comprimentos da lista (14–90 mm). Esse diâmetro não existe nesse tipo de parafuso. Provavelmente é ' + fmt(o.alt, 1) + ' mm sem a vírgula, ou um comprimento (' + fmt(o.v / 10, 1) + ' cm) que foi para a coluna errada.</p>' +
+        '<div class="row">' +
+        '<button class="btn primary" data-res="alt">Usar ' + fmt(o.alt, 1) + ' mm</button>' +
+        '<button class="btn" data-res="len">É comprimento: ' + fmt(o.v / 10, 1) + ' cm</button>' +
+        '<button class="btn" data-res="literal">Desenhar ' + fmt(o.v) + ' mm mesmo assim</button>' +
+        '<button class="btn" data-res="cancel">Cancelar</button></div></div>';
+    } else if (state.literal) {
+      box.innerHTML = '<div class="alert bad"><div class="title">Mostrando ' + fmt(state.d) + ' mm literalmente</div><p>Valor da lista não validado. O desenho é só para comparação de tamanho e não representa um parafuso comercial.</p><div class="row"><button class="btn" data-res="undo">Trocar por ' + fmt(state.d === 35 ? 3.5 : 4, 1) + ' mm</button></div></div>';
+    } else if (state.correctedFrom) {
+      box.innerHTML = '<div class="alert info"><p>Você escolheu ler <strong>' + fmt(state.correctedFrom) + ' mm</strong> como <strong>' + fmt(state.d, 1) + ' mm</strong>.</p></div>';
+    } else box.innerHTML = "";
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("button");
+    if (!t) return;
+    if (t.dataset.len) { state.L = +t.dataset.len; render(); return; }
+    if (t.dataset.dia) {
+      var v = +t.dataset.dia, o = DIAMS.filter(function (x) { return x.v === v; })[0];
+      if (o.suspect) { state.pending = o; }
+      else { state.pending = null; state.literal = false; state.correctedFrom = null; state.d = v; state.dSel = v; }
+      render(); return;
+    }
+    if (t.dataset.res) {
+      var p = state.pending, r = t.dataset.res;
+      if (r === "alt") { state.d = p.alt; state.dSel = p.alt; state.literal = false; state.correctedFrom = p.v; state.pending = null; }
+      else if (r === "len") { state.L = p.v; state.pending = null; }
+      else if (r === "literal") { state.d = p.v; state.dSel = p.v; state.literal = true; state.correctedFrom = null; state.pending = null; }
+      else if (r === "cancel") { state.pending = null; }
+      else if (r === "undo") { var a = state.d === 35 ? 3.5 : 4; state.correctedFrom = state.d; state.d = a; state.dSel = a; state.literal = false; }
+      render(); return;
+    }
+    if (t.dataset.zoom) { state.zoom = t.dataset.zoom; render(); return; }
+    if (t.dataset.orient) { state.orient = t.dataset.orient; render(); return; }
+  });
+
+  /* ---------- main render ---------- */
+  var lastSize = null;
+  function chooseOrient(g) {
+    if (state.orient !== "auto") return state.orient;
+    var avail = $("stage").clientWidth - 24;
+    var h = buildSVG(g, "h");
+    var need = h.w * state.ppm * (state.zoom === "fit" ? 0 : +state.zoom);
+    return need > avail ? "v" : "h";
+  }
+
+  function render() {
+    if (mode === "simple") { $("stage").innerHTML = ""; renderWizard(); return; }
+    renderPickers();
+    var g = geom(state.d, state.L);
+    var orient = chooseOrient(g);
+    var res = buildSVG(g, orient);
+    var stage = $("stage");
+    var avail = Math.max(100, stage.clientWidth - 24);
+    var zoom;
+    if (state.zoom === "fit") {
+      var byW = avail / (res.w * state.ppm);
+      var byH = (window.innerHeight * 0.72) / (res.h * state.ppm);
+      zoom = orient === "v" ? Math.min(byW, byH) : byW;
+    } else zoom = +state.zoom;
+    var pxW = res.w * state.ppm * zoom, pxH = res.h * state.ppm * zoom;
+    stage.innerHTML = res.svg;
+    var svg = stage.querySelector("svg");
+    svg.setAttribute("width", pxW.toFixed(1));
+    svg.setAttribute("height", pxH.toFixed(1));
+    stage.classList.toggle("dim", !!state.pending);
+
+    $("stageTitle").textContent = "Parafuso " + fmt(state.d, 1) + " × " + fmt(state.L) + " mm" + (state.pending ? " (aguardando confirmação)" : "");
+    var real = Math.abs(zoom - 1) < 0.001;
+    var badge = $("scaleBadge");
+    badge.className = "scale-badge " + (real ? "real" : "notreal");
+    badge.textContent = real ? "ESCALA 1:1" + (state.calibrated && !state.calStale ? "" : " (sem calibração)") : "ESCALA " + fmt(zoom, zoom < 1 ? 2 : 0) + ":1 · não é tamanho real";
+
+    document.querySelectorAll("[data-zoom]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.zoom === state.zoom)); });
+    document.querySelectorAll("[data-orient]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.orient === state.orient)); });
+
+    var cs = $("calStatus");
+    if (state.calibrated && !state.calStale) { cs.className = "status ok"; cs.textContent = "Calibrado (" + (state.calMethod === "ruler" ? "régua" : "cartão") + ") · 1 mm = " + fmt(state.ppm, 2) + " px"; }
+    else { cs.className = "status warn"; cs.textContent = state.calStale ? "Calibração de outra tela" : "Não calibrado · 96 dpi"; }
+
+    renderAlerts(res, zoom, avail, orient);
+    renderSpec(g, zoom);
+    lastSize = { w: res.w, h: res.h };
+  }
+
+  /* ---------- versão simples (wizard) ---------- */
+  var mode = "simple";
+  var STEPS = ["intro", "tela", "comprimento", "grossura", "resultado"];
+  var LABELS = { tela: "Tela", comprimento: "Comprimento", grossura: "Grossura", resultado: "Seu parafuso" };
+  var S_DIAMS = [3.5, 4, 5, 6];
+  var wiz = { step: 0, calPpm: null, calMethod: "card", Lmm: null, dk: 8, retry: false, recheck: false };
+
+  /* Links de afiliado do Mercado Livre (o painel só gera links de produto).
+     "todos": link do anúncio que tem todas as medidas como variação.
+     Opcional: um link específico por medida, chave "diametroxcomprimento", ex.: "3.5x40": "https://...". */
+  var AFFILIATE_PRODUCTS = {
+    todos: ""
+  };
+  function productLink(d, L) {
+    var specific = AFFILIATE_PRODUCTS[d + "x" + L];
+    if (specific) return { url: specific, generic: false };
+    if (AFFILIATE_PRODUCTS.todos) return { url: AFFILIATE_PRODUCTS.todos, generic: true };
+    return null;
+  }
+  function mlUrl(q) { return "https://lista.mercadolivre.com.br/" + encodeURIComponent(q.replace(/ /g, "-")); }
+  function buyBlock(d, L) {
+    var p = productLink(d, L);
+    if (!p) return "";
+    return '<div class="buy"><div class="buy-text"><h3>Comprar este parafuso</h3>' +
+      (p.generic ? "<p>Na página do anúncio, escolha <b>Comprimento: " + String(L / 10) + " cm</b> e <b>Diâmetro: " + String(d) + " mm</b>.</p>" : "<p>Anúncio com a medida certa no Mercado Livre.</p>") +
+      '</div><a class="btn-pop" href="' + esc(p.url) + '" target="_blank" rel="sponsored noopener">Ver no Mercado Livre ↗</a>' +
+      '<p class="aff-note">Link de afiliado: se você comprar por ele, o site pode receber uma comissão, sem custo extra para você.</p></div>';
+  }
+  function recheckNote(txt) { return wiz.recheck ? '<p class="w-note ok">' + txt + "</p>" : ""; }
+  var lastStep = -1, lenV = false, dragging = false;
+
+  function clamp(a, b, v) { return Math.min(b, Math.max(a, v)); }
+  function nearestL(mm) { return LENGTHS.reduce(function (a, b) { return Math.abs(b - mm) < Math.abs(a - mm) ? b : a; }); }
+  function nearestD(d) { return S_DIAMS.reduce(function (a, b) { return Math.abs(b - d) < Math.abs(a - d) ? b : a; }); }
+  function stepThrough(list, cur, dir) {
+    if (cur == null) return dir > 0 ? list[0] : list[list.length - 1];
+    if (dir > 0) { for (var i = 0; i < list.length; i++) if (list[i] > cur + 0.01) return list[i]; return list[list.length - 1]; }
+    for (var j = list.length - 1; j >= 0; j--) if (list[j] < cur - 0.01) return list[j]; return list[0];
+  }
+
+  function setMode(m, noHash) {
+    mode = m;
+    document.querySelectorAll("[data-tech]").forEach(function (el) { el.hidden = m !== "tech"; });
+    $("simpleMode").hidden = m !== "simple";
+    if (m === "tech") { $("wCard").innerHTML = ""; lastStep = -1; }
+    else closeCalib();
+    document.querySelectorAll("[data-mode]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.mode === m)); });
+    if (!noHash) { try { history.replaceState(null, "", "#" + (m === "tech" ? "tecnico" : "simples")); } catch (e) {} }
+    render();
+  }
+
+  function outlineOf(g) {
+    var L = g.L, R = g.d / 2, Rc = g.core / 2, Rs = g.shank / 2, hp = g.p / 2;
+    function taper(x) { var s = L - g.pointLen; return x > s ? Math.max(0, (L - x) / g.pointLen) : 1; }
+    var top = [[0, -g.dk / 2], [g.k, -Rs], [g.tStart, -Rs]], bot = [[0, g.dk / 2], [g.k, Rs], [g.tStart, Rs]];
+    for (var x = g.tStart + hp, i = 0; x < L - 0.01; x += hp, i++) {
+      var f = taper(x), to = i % 2 === 0;
+      top.push([x, -(to ? R : Rc) * f]); bot.push([x, (to ? Rc : R) * f]);
+    }
+    return top.concat([[L, 0]]).concat(bot.reverse());
+  }
+
+  function heroSVG() {
+    var g = geom(6, 60);
+    return '<svg viewBox="-4 -26 68 52" role="img" aria-label="Parafuso Philips de cabeça chata">' +
+      '<defs><linearGradient id="heroG" gradientUnits="userSpaceOnUse" x1="0" y1="-6" x2="0" y2="6"><stop offset="0" style="stop-color:var(--steel-2)"/><stop offset=".35" style="stop-color:var(--steel-1)"/><stop offset=".75" style="stop-color:var(--steel-2)"/><stop offset="1" style="stop-color:var(--steel-3)"/></linearGradient></defs>' +
+      '<ellipse class="hero-shadow" cx="31" cy="21" rx="25" ry="1.8"/>' +
+      '<g transform="rotate(-24 30 0)"><polygon class="hero-body" points="' + outlineOf(g).map(function (q) { return q[0].toFixed(2) + "," + q[1].toFixed(2); }).join(" ") + '"/></g></svg>';
+  }
+
+  function keysHint(what) {
+    return '<p class="w-keys"><kbd>←</kbd><kbd>→</kbd> passam pelos ' + what + ' · <kbd>Shift</kbd> + seta faz ajuste fino</p>';
+  }
+  function acts(next, extra) {
+    return '<div class="w-actions">' + (wiz.step > 0 ? '<button class="btn-ghost" data-w="back">Voltar</button>' : "") + (extra || "") + '<span class="spacer"></span>' + next + "</div>";
+  }
+  function eyebrow() { return '<p class="w-eyebrow">Passo ' + wiz.step + " de 4</p>"; }
+
+  var VIEWS = {
+    intro: function () {
+      return '<div class="w-intro"><div>' +
+        '<p class="w-eyebrow">Medidor de parafusos</p>' +
+        '<h1 class="w-title">Descubra a medida do seu parafuso.</h1>' +
+        '<p class="w-sub">Você mede o parafuso direto na tela e no final recebe o nome certo para pedir na loja ou buscar na internet.</p>' +
+        '<ul class="w-need"><li><b>O parafuso</b><span>aquele que você quer repor</span></li><li><b>Um cartão de banco</b><span>ou uma régua, para ajustar a tela</span></li><li><b>1 minuto</b><span>são 3 passos rápidos</span></li></ul>' +
+        '<div class="w-actions"><button class="btn-pop" data-w="next">Começar</button></div>' +
+        '</div><div class="w-hero">' + heroSVG() + "</div></div>";
+    },
+    tela: function () {
+      var card = wiz.calMethod === "card";
+      var ok = state.calibrated && !state.calStale;
+      return eyebrow() + '<h2 class="w-title">' + (card ? "Encoste um cartão na tela" : "Encoste uma régua na tela") + "</h2>" +
+        '<p class="w-sub">' + (card ? "Use − e + até o desenho ficar exatamente do tamanho de um cartão de banco. Assim a gente descobre o tamanho real da sua tela." : "Coloque o zero da régua no início da escala. Use − e + até os centímetros desenhados baterem com os da régua.") + "</p>" +
+        (wiz.recheck ? recheckNote("O contorno está como você deixou. Encoste o cartão de novo e corrija se precisar.") : ok ? '<p class="w-note ok">Esta tela já foi ajustada antes. Confira e siga em frente.</p>' : "") +
+        '<div class="w-stage" id="wCalStage"></div>' +
+        '<div class="w-adjust"><button class="round" data-w="cal" data-f="0.99" aria-label="Diminuir">−</button><input type="range" id="wCalRange" min="1.5" max="14" step="0.001" value="' + wiz.calPpm + '" aria-label="Tamanho do desenho"><button class="round" data-w="cal" data-f="1.01" aria-label="Aumentar">+</button></div>' +
+        '<p class="w-keys"><kbd>←</kbd><kbd>→</kbd> ajustam o tamanho · <kbd>Shift</kbd> + seta faz ajuste fino</p>' +
+        acts('<button class="btn-pop" data-w="calok">O tamanho bate</button>', '<button class="link" data-w="method">' + (card ? "Não tenho cartão" : "Usar cartão") + '</button><button class="link" data-w="skip">Pular</button>');
+    },
+    comprimento: function () {
+      return eyebrow() + '<h2 class="w-title">Deite o parafuso sobre a régua</h2>' +
+        '<p class="w-sub">Encoste a cabeça na barra escura. Depois toque, arraste ou use as setas até o marcador chegar na ponta.</p>' +
+        recheckNote("O marcador está onde você deixou da última vez" + (wiz.Lmm != null ? " (" + fmt(wiz.Lmm / 10, 2) + " cm)" : "") + ". Compare de novo com o parafuso.") +
+        '<div class="w-stage drag" id="wLenStage"></div>' +
+        '<div class="w-read"><div><span class="w-big pop" id="wLenSnap">—</span><span class="w-lbl">tamanho de loja</span></div><div><span class="w-big" id="wLenVal">—</span><span class="w-lbl">posição do marcador</span></div></div>' +
+        keysHint("tamanhos que existem para compra") +
+        acts('<button class="btn-pop" data-w="next" id="wLenNext"' + (wiz.Lmm == null ? " disabled" : "") + ">Próximo</button>");
+    },
+    grossura: function () {
+      return eyebrow() + '<h2 class="w-title">Coloque o parafuso em pé no círculo</h2>' +
+        '<p class="w-sub">Apoie o parafuso pela cabeça, no centro. Aumente ou diminua o círculo até ele ficar do tamanho da cabeça.</p>' +
+        recheckNote("O círculo está no tamanho que você escolheu antes (" + fmt(wiz.dk, 2) + " mm). Compare de novo com a cabeça.") +
+        '<div class="w-stage" id="wHeadStage"></div>' +
+        '<div class="w-adjust"><button class="round" data-w="head" data-dir="-1" aria-label="Diminuir">−</button><input type="range" id="wHeadRange" min="5" max="14" step="0.25" value="' + wiz.dk + '" aria-label="Tamanho do círculo"><button class="round" data-w="head" data-dir="1" aria-label="Aumentar">+</button></div>' +
+        '<div class="w-read"><div><span class="w-big pop" id="wHeadSnap"></span><span class="w-lbl">grossura do parafuso</span></div><div><span class="w-big" id="wHeadVal"></span><span class="w-lbl">cabeça medida</span></div></div>' +
+        keysHint("tamanhos que existem para compra") +
+        '<div class="w-picks"><span>Ou escolha direto:</span>' + S_DIAMS.map(function (d) { return '<button class="pill" data-w="pick" data-v="' + d + '" aria-pressed="false">' + fmt(d, 1) + " mm</button>"; }).join("") + "</div>" +
+        acts('<button class="btn-pop" data-w="next">Ver meu parafuso</button>');
+    },
+    resultado: function () {
+      var d = nearestD(wiz.dk / 2), L = nearestL(wiz.Lmm == null ? 40 : wiz.Lmm), g = geom(d, L);
+      var q = "parafuso philips cabeça chata madeira " + fmt(d, 1) + "x" + L;
+      var notes = [];
+      if (wiz.Lmm != null && Math.abs(wiz.Lmm - L) > 2.5) notes.push("Seu parafuso mediu " + fmt(wiz.Lmm / 10, 2) + " cm. O tamanho vendido mais próximo é " + fmt(L / 10, 1) + " cm.");
+      if (Math.abs(wiz.dk / 2 - d) > 0.35) notes.push("A cabeça mediu " + fmt(wiz.dk, 2) + " mm, entre dois tamanhos. Escolhemos o mais próximo: " + fmt(d, 1) + " mm.");
+      if (!(state.calibrated && !state.calStale)) notes.push("A tela não foi ajustada, então a medida pode estar errada. Volte ao passo 1 para ter certeza.");
+      return '<p class="w-eyebrow">Seu parafuso</p><h2 class="res-title">' + fmt(d, 1) + " × " + L + ' mm</h2>' +
+        '<p class="w-sub">Parafuso Philips de cabeça chata para madeira, com ' + fmt(d, 1) + " mm de grossura e " + fmt(L / 10, 1) + " cm de comprimento, contando a cabeça.</p>" +
+        '<div class="specs"><span><b>Grossura</b>' + fmt(d, 1) + ' mm</span><span><b>Comprimento</b>' + L + ' mm</span><span><b>Cabeça</b>≈ ' + fmt(g.dk) + ' mm</span><span><b>Chave</b>Philips nº ' + g.ph.slice(2) + "</span></div>" +
+        notes.map(function (n) { return '<p class="w-note warn">' + esc(n) + "</p>"; }).join("") +
+        '<div class="w-stage" id="wResStage"></div><p class="w-cap" id="wResCap"></p>' +
+        (wiz.retry
+          ? '<div class="retry"><h3>O que você quer refazer?</h3><p>Suas medidas anteriores continuam marcadas para você comparar de novo.</p>' +
+            '<div class="retry-opts"><button class="opt" data-w="redo-screen"><b>Ajustar a tela de novo</b><span>Se o desenho ficou maior ou menor que o parafuso inteiro, o problema costuma ser a tela.</span></button>' +
+            '<button class="opt" data-w="redo-measure"><b>Só medir de novo</b><span>A tela está certa, mas o comprimento ou a grossura não bateram.</span></button></div>' +
+            '<div><button class="link" data-w="retry-cancel">Cancelar, ficou certo</button></div></div>'
+          : '<div class="mismatch"><span>O desenho não ficou igual ao seu parafuso?</span><button class="btn-ghost" data-w="retry">Não ficou igual ao meu</button></div>') +
+        buyBlock(d, L) +
+        '<div class="search"><h3>Para buscar</h3><div class="search-box"><output id="wQuery">' + esc(q) + '</output><button class="btn-pop" data-w="copy">Copiar</button></div>' +
+        "<p>Na loja de ferragens, peça: <b>parafuso Philips cabeça chata para madeira, " + fmt(d, 1) + " por " + L + "</b>.</p>" +
+        '<div class="search-links"><a href="' + esc(mlUrl(q)) + '" target="_blank" rel="noopener">Buscar no Mercado Livre ↗</a><a href="https://www.google.com/search?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">Buscar no Google ↗</a></div>' +
+        "</div>" +
+        '<div class="w-actions"><button class="btn-ghost" data-w="back">Voltar</button><button class="btn-ghost" data-w="tech">Ver no modo técnico</button><span class="spacer"></span><button class="btn-pop" data-w="again">Medir outro parafuso</button></div>';
+    }
+  };
+
+  /* --- desenhos de cada passo --- */
+  function drawCal() {
+    var host = $("wCalStage"); if (!host) return;
+    var avail = Math.max(120, host.clientWidth - 36), s = wiz.calPpm, svg;
+    if (wiz.calMethod === "card") {
+      var portrait = (CARD_W + 4) * s > avail;
+      var W = portrait ? CARD_H : CARD_W, H = portrait ? CARD_W : CARD_H, pad = 2;
+      var chip = portrait ? '<rect class="s-chip" x="' + (W - 20.5) + '" y="10" width="9" height="11" rx="1.2"/>' : '<rect class="s-chip" x="10" y="18" width="11" height="9" rx="1.2"/>';
+      svg = '<svg viewBox="' + -pad + " " + -pad + " " + (W + 2 * pad) + " " + (H + 2 * pad) + '" width="' + ((W + 2 * pad) * s).toFixed(1) + '" height="' + ((H + 2 * pad) * s).toFixed(1) + '" role="img" aria-label="Contorno de cartão">' +
+        '<rect class="s-cardw" x="0" y="0" width="' + W + '" height="' + H + '" rx="' + CARD_R + '"/>' + chip +
+        '<text class="s-lbl" x="' + W / 2 + '" y="' + (H / 2 + 1) + '" text-anchor="middle" style="font-size:2.8px">encoste o cartão aqui</text></svg>';
+    } else {
+      var N = [100, 80, 50, 30].filter(function (n) { return (n + 8) * s <= avail; })[0] || 30, o = [];
+      o.push('<rect class="s-ruler2" x="-2" y="0" width="' + (N + 4) + '" height="12"/>');
+      for (var mm = 0; mm <= N; mm++) {
+        var tl = mm % 10 === 0 ? 6 : mm % 5 === 0 ? 4 : 2.4;
+        o.push('<line class="s-tick" x1="' + mm + '" y1="0" x2="' + mm + '" y2="' + tl + '"/>');
+        if (mm % 10 === 0) o.push('<text class="s-rtxt" x="' + mm + '" y="10" text-anchor="middle">' + mm / 10 + "</text>");
+      }
+      svg = '<svg viewBox="-4 -1 ' + (N + 8) + ' 14" width="' + ((N + 8) * s).toFixed(1) + '" height="' + (14 * s).toFixed(1) + '" role="img" aria-label="Escala em centímetros">' + o.join("") + "</svg>";
+    }
+    host.innerHTML = svg;
+  }
+  function setCal(v) { wiz.calPpm = clamp(1.5, 14, v); var r = $("wCalRange"); if (r) r.value = wiz.calPpm; drawCal(); }
+
+  function svgPoint(svg, e) {
+    var m = svg.getScreenCTM(); if (!m) return null;
+    var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    return pt.matrixTransform(m.inverse());
+  }
+
+  function drawLen() {
+    var host = $("wLenStage"); if (!host) return;
+    var avail = Math.max(120, host.clientWidth - 36), s = state.ppm, total = 95;
+    var V = lenV = (total + 12) * s > avail;
+    function T(x, y) { return V ? [y, x] : [x, y]; }
+    function pts(list) { return list.map(function (q) { var t = T(q[0], q[1]); return t[0].toFixed(2) + "," + t[1].toFixed(2); }).join(" "); }
+    function ln(x1, y1, x2, y2, cls) { var a = T(x1, y1), b = T(x2, y2); return '<line class="' + cls + '" x1="' + a[0].toFixed(2) + '" y1="' + a[1].toFixed(2) + '" x2="' + b[0].toFixed(2) + '" y2="' + b[1].toFixed(2) + '"/>'; }
+    var o = [];
+    o.push('<polygon class="s-ruler2" points="' + pts([[0, 0], [total + 3, 0], [total + 3, 14], [0, 14]]) + '"/>');
+    o.push('<polygon class="s-stop" points="' + pts([[-2.5, -17], [0, -17], [0, 14], [-2.5, 14]]) + '"/>');
+    for (var mm = 0; mm <= total; mm++) {
+      var tl = mm % 10 === 0 ? 4.2 : mm % 5 === 0 ? 2.8 : 1.6;
+      o.push(ln(mm, 0, mm, tl, "s-tick"));
+      if (mm % 10 === 0 && mm > 0) { var a = T(mm, 9.5); o.push('<text class="s-rtxt" x="' + a[0].toFixed(2) + '" y="' + a[1].toFixed(2) + '" text-anchor="middle" dominant-baseline="middle">' + mm / 10 + "</text>"); }
+    }
+    LENGTHS.forEach(function (L) { var c = T(L, -1.8); o.push('<circle class="s-dot" id="wd' + L + '" cx="' + c[0].toFixed(2) + '" cy="' + c[1].toFixed(2) + '" r=".75"/>'); });
+    var h = T(0, -20);
+    o.push('<g id="wMark">' + ln(0, -17, 0, 14, "s-mk") + '<circle class="s-mkh" cx="' + h[0] + '" cy="' + h[1] + '" r="3.2"/></g>');
+    var xmin = -5, xmax = total + 5, ymin = -25, ymax = 16;
+    var vb = V ? [ymin, xmin, ymax - ymin, xmax - xmin] : [xmin, ymin, xmax - xmin, ymax - ymin];
+    host.innerHTML = '<svg id="wLenSvg" viewBox="' + vb.join(" ") + '" width="' + (vb[2] * s).toFixed(1) + '" height="' + (vb[3] * s).toFixed(1) + '" role="img" aria-label="Régua em tamanho real">' + o.join("") + "</svg>";
+    var svg = $("wLenSvg");
+    function move(e) {
+      var p = svgPoint(svg, e); if (!p) return;
+      wiz.Lmm = clamp(5, 95, Math.round((V ? p.y : p.x) * 2) / 2);
+      updateLen();
+    }
+    svg.addEventListener("pointerdown", function (e) { dragging = true; try { svg.setPointerCapture(e.pointerId); } catch (x) {} move(e); });
+    svg.addEventListener("pointermove", function (e) { if (dragging) move(e); });
+    svg.addEventListener("pointerup", function () { dragging = false; });
+    svg.addEventListener("pointercancel", function () { dragging = false; });
+    updateLen();
+  }
+  function updateLen() {
+    var m = $("wMark"); if (!m) return;
+    var has = wiz.Lmm != null, x = has ? wiz.Lmm : 0;
+    m.setAttribute("transform", lenV ? "translate(0," + x + ")" : "translate(" + x + ",0)");
+    m.style.visibility = has ? "visible" : "hidden";
+    var snap = has ? nearestL(wiz.Lmm) : null;
+    $("wLenVal").textContent = has ? fmt(wiz.Lmm / 10, 2) + " cm" : "—";
+    $("wLenSnap").textContent = snap ? fmt(snap / 10, 1) + " cm" : "—";
+    LENGTHS.forEach(function (L) { var el = $("wd" + L); if (el) el.setAttribute("class", "s-dot" + (L === snap ? " on" : "")); });
+    $("wLenNext").disabled = !has;
+  }
+
+  function drawHead() {
+    var host = $("wHeadStage"); if (!host) return;
+    var s = state.ppm;
+    host.innerHTML = '<svg viewBox="-11 -11 22 22" width="' + (22 * s).toFixed(1) + '" height="' + (22 * s).toFixed(1) + '" role="img" aria-label="Círculo para medir a cabeça">' +
+      '<line class="s-cross2" x1="-10.5" y1="0" x2="10.5" y2="0"/><line class="s-cross2" x1="0" y1="-10.5" x2="0" y2="10.5"/>' +
+      '<circle class="s-headc" id="wCircle" cx="0" cy="0" r="4"/><circle class="s-snapc" id="wSnapC" cx="0" cy="0" r="4"/></svg>';
+    var r = $("wHeadRange");
+    r.addEventListener("input", function () { wiz.dk = +r.value; updateHead(); });
+    updateHead();
+  }
+  function updateHead() {
+    var c = $("wCircle"); if (!c) return;
+    var d = nearestD(wiz.dk / 2);
+    c.setAttribute("r", (wiz.dk / 2).toFixed(3));
+    $("wSnapC").setAttribute("r", d.toFixed(3));
+    $("wHeadVal").textContent = fmt(wiz.dk, 2) + " mm";
+    $("wHeadSnap").textContent = fmt(d, 1) + " mm";
+    $("wHeadRange").value = wiz.dk;
+    document.querySelectorAll('[data-w="pick"]').forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.v === d)); });
+  }
+
+  function drawRes() {
+    var host = $("wResStage"); if (!host) return;
+    var d = nearestD(wiz.dk / 2), L = nearestL(wiz.Lmm == null ? 40 : wiz.Lmm), g = geom(d, L);
+    var avail = Math.max(120, host.clientWidth - 36), s = state.ppm;
+    var res = buildSVG(g, "h"), zoom = 1;
+    if (res.w * s > avail) { res = buildSVG(g, "v"); if (res.w * s > avail) zoom = avail / (res.w * s); }
+    host.innerHTML = res.svg;
+    var svg = host.querySelector("svg");
+    svg.setAttribute("width", (res.w * s * zoom).toFixed(1));
+    svg.setAttribute("height", (res.h * s * zoom).toFixed(1));
+    $("wResCap").textContent = zoom === 1 ? "Tamanho real. Coloque seu parafuso em cima do desenho para conferir." : "Desenho reduzido para caber na tela.";
+  }
+
+  var AFTER = {
+    tela: function () {
+      drawCal();
+      var r = $("wCalRange");
+      r.addEventListener("input", function () { wiz.calPpm = +r.value; drawCal(); });
+    },
+    comprimento: drawLen,
+    grossura: drawHead,
+    resultado: drawRes
+  };
+
+  function renderWizard() {
+    var key = STEPS[wiz.step];
+    if (key === "tela" && wiz.calPpm == null) wiz.calPpm = state.ppm;
+    var prog = $("wProg");
+    prog.hidden = key === "intro";
+    prog.innerHTML = STEPS.slice(1).map(function (k, i) {
+      var idx = i + 1, cls = idx < wiz.step ? "done" : idx === wiz.step ? "cur" : "";
+      return '<div class="sp ' + cls + '"><i></i><span>' + LABELS[k] + "</span></div>";
+    }).join("");
+    var card = $("wCard");
+    card.innerHTML = VIEWS[key]();
+    if (lastStep !== wiz.step) { card.classList.remove("enter"); void card.offsetWidth; card.classList.add("enter"); lastStep = wiz.step; }
+    if (AFTER[key]) AFTER[key]();
+  }
+
+  function go(n) {
+    wiz.step = clamp(0, STEPS.length - 1, n);
+    if (STEPS[wiz.step] === "resultado") { wiz.recheck = false; wiz.retry = false; }
+    renderWizard();
+    var top = $("simpleMode").getBoundingClientRect().top;
+    if (top < 0) window.scrollBy({ top: top - 12 });
+  }
+
+  /* --- setas do teclado: passam pelos tamanhos fixos --- */
+  document.addEventListener("keydown", function (e) {
+    if (mode !== "simple") return;
+    var k = e.key;
+    var up = k === "ArrowRight" || k === "ArrowUp", down = k === "ArrowLeft" || k === "ArrowDown";
+    if (!up && !down) return;
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" && e.target.type !== "range") return;
+    var dir = up ? 1 : -1, key = STEPS[wiz.step];
+    if (key === "comprimento") {
+      wiz.Lmm = e.shiftKey ? clamp(5, 95, (wiz.Lmm == null ? 40 : wiz.Lmm) + 0.5 * dir) : stepThrough(LENGTHS, wiz.Lmm == null ? null : wiz.Lmm, dir);
+      updateLen();
+    } else if (key === "grossura") {
+      wiz.dk = e.shiftKey ? clamp(5, 14, wiz.dk + 0.25 * dir) : 2 * stepThrough(S_DIAMS, wiz.dk / 2, dir);
+      updateHead();
+    } else if (key === "tela") {
+      setCal(wiz.calPpm * (e.shiftKey ? (1 + 0.002 * dir) : (1 + 0.01 * dir)));
+    } else return;
+    e.preventDefault();
+  });
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("button");
+    if (!t) return;
+    if (t.dataset.mode) { setMode(t.dataset.mode); return; }
+    var w = t.dataset.w; if (!w) return;
+    if (w === "next") go(wiz.step + 1);
+    else if (w === "back") go(wiz.step - 1);
+    else if (w === "cal") setCal(wiz.calPpm * +t.dataset.f);
+    else if (w === "calok") { state.ppm = wiz.calPpm; state.calibrated = true; state.calStale = false; state.calMethod = wiz.calMethod; save(); go(2); }
+    else if (w === "method") { wiz.calMethod = wiz.calMethod === "card" ? "ruler" : "card"; renderWizard(); }
+    else if (w === "skip") go(2);
+    else if (w === "head") { wiz.dk = 2 * stepThrough(S_DIAMS, wiz.dk / 2, +t.dataset.dir); updateHead(); }
+    else if (w === "pick") { wiz.dk = 2 * +t.dataset.v; updateHead(); }
+    else if (w === "again") { wiz.Lmm = null; wiz.dk = 8; wiz.retry = false; wiz.recheck = false; go(2); }
+    else if (w === "retry") { wiz.retry = true; renderWizard(); var rb = document.querySelector(".retry"); if (rb) rb.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    else if (w === "retry-cancel") { wiz.retry = false; renderWizard(); }
+    else if (w === "redo-screen") { wiz.retry = false; wiz.recheck = true; wiz.calPpm = state.ppm; go(1); }
+    else if (w === "redo-measure") { wiz.retry = false; wiz.recheck = true; go(2); }
+    else if (w === "tech") {
+      var d = nearestD(wiz.dk / 2), L = nearestL(wiz.Lmm == null ? 40 : wiz.Lmm);
+      state.L = L; state.d = d; state.dSel = d; state.literal = false; state.pending = null; state.correctedFrom = null; state.zoom = "1";
+      setMode("tech"); window.scrollTo(0, 0);
+    } else if (w === "copy") {
+      var out = $("wQuery"), txt = out.textContent;
+      var done = function () { t.textContent = "Copiado"; setTimeout(function () { t.textContent = "Copiar"; }, 1600); };
+      var fallback = function () { var rg = document.createRange(); rg.selectNodeContents(out); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); t.textContent = "Selecionado"; };
+      try { navigator.clipboard.writeText(txt).then(done, fallback); } catch (err) { fallback(); }
+    }
+  });
+
+  /* ---------- calibration ---------- */
+  function openCalib() {
+    draft.ppm = state.ppm;
+    draft.method = state.calMethod || "card";
+    $("calib").hidden = false;
+    renderCalib();
+    $("calib").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function closeCalib() { $("calib").hidden = true; }
+
+  function renderCalib() {
+    var isCard = draft.method === "card";
+    $("mCard").setAttribute("aria-pressed", String(isCard));
+    $("mRuler").setAttribute("aria-pressed", String(!isCard));
+    $("measureRow").hidden = isCard;
+    $("cRange").value = draft.ppm;
+    var host = $("calibStage");
+    var avail = Math.max(120, host.clientWidth - 24);
+    var s = draft.ppm, svg;
+    if (isCard) {
+      var portrait = CARD_W * s > avail;
+      var W = portrait ? CARD_H : CARD_W, H = portrait ? CARD_W : CARD_H;
+      var pad = 2;
+      var chip = portrait ? '<rect class="s-chip" x="' + (W - 9.5 - 11) + '" y="10" width="9" height="11" rx="1.2"/>' : '<rect class="s-chip" x="10" y="18" width="11" height="9" rx="1.2"/>';
+      svg = '<svg viewBox="' + (-pad) + ' ' + (-pad) + ' ' + (W + 2 * pad) + ' ' + (H + 2 * pad) + '" width="' + ((W + 2 * pad) * s).toFixed(1) + '" height="' + ((H + 2 * pad) * s).toFixed(1) + '">' +
+        '<rect class="s-card" x="0" y="0" width="' + W + '" height="' + H + '" rx="' + CARD_R + '"/>' + chip +
+        '<text class="s-dimtxt" x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle" style="font-size:3.4px">' + (portrait ? "53,98 × 85,60 mm" : "85,60 × 53,98 mm") + '</text>' +
+        '<text class="s-lbl" x="' + (W / 2) + '" y="' + (H / 2 + 5) + '" text-anchor="middle" style="font-size:2.6px">encoste o cartão aqui</text></svg>';
+      $("calibHint").textContent = "Encoste um cartão bancário (ou qualquer cartão no padrão ID-1: crédito, débito, CNH nova) na tela e ajuste até o contorno coincidir com as bordas do cartão." + (portrait ? " Na sua tela o cartão aparece em pé porque ele não cabe deitado." : "");
+    } else {
+      var N = [100, 80, 50, 30].filter(function (n) { return (n + 8) * s <= avail; })[0] || 30;
+      var o = [];
+      o.push('<rect class="s-ruler" x="-2" y="0" width="' + (N + 4) + '" height="12"/>');
+      for (var mm = 0; mm <= N; mm++) {
+        var tl = mm % 10 === 0 ? 6 : mm % 5 === 0 ? 4 : 2.4;
+        o.push('<line class="s-tick" x1="' + mm + '" y1="0" x2="' + mm + '" y2="' + tl + '"/>');
+        if (mm % 10 === 0) o.push('<text class="s-rtxt" x="' + mm + '" y="10" text-anchor="middle">' + (mm / 10) + '</text>');
+      }
+      o.push('<line class="s-dim" x1="0" y1="16" x2="' + N + '" y2="16"/>');
+      o.push('<polygon class="s-arrow" points="0,16 1.5,15.5 1.5,16.5"/><polygon class="s-arrow" points="' + N + ',16 ' + (N - 1.5) + ',15.5 ' + (N - 1.5) + ',16.5"/>');
+      o.push('<text class="s-dimtxt" x="' + (N / 2) + '" y="20" text-anchor="middle">linha de referência: ' + N + ' mm</text>');
+      svg = '<svg viewBox="-4 -1 ' + (N + 8) + ' 23" width="' + ((N + 8) * s).toFixed(1) + '" height="' + (23 * s).toFixed(1) + '">' + o.join("") + '</svg>';
+      host.dataset.n = N;
+      $("calibHint").textContent = "Coloque uma régua física sobre a tela com o zero no início da escala desenhada. Ajuste até as marcas de centímetro coincidirem, ou meça a linha de referência e digite o valor abaixo.";
+    }
+    host.innerHTML = svg;
+    $("cReadout").textContent = "1 mm = " + fmt(s, 3) + " px CSS · equivale a " + fmt(s * 25.4, 1) + " dpi CSS" + (Math.abs(s - DEFAULT_PPM) < 0.001 ? " (padrão do navegador)" : "");
+  }
+
+  function setDraft(v) { draft.ppm = Math.min(14, Math.max(1.5, v)); renderCalib(); }
+  $("cRange").addEventListener("input", function () { setDraft(+this.value); });
+  $("cMinus").addEventListener("click", function () { setDraft(draft.ppm * 0.998); });
+  $("cPlus").addEventListener("click", function () { setDraft(draft.ppm * 1.002); });
+  $("cMinus2").addEventListener("click", function () { setDraft(draft.ppm * 0.98); });
+  $("cPlus2").addEventListener("click", function () { setDraft(draft.ppm * 1.02); });
+  $("mCard").addEventListener("click", function () { draft.method = "card"; renderCalib(); });
+  $("mRuler").addEventListener("click", function () { draft.method = "ruler"; renderCalib(); });
+  $("cApplyMeasure").addEventListener("click", function () {
+    var m = parseFloat(String($("cMeasured").value).replace(",", "."));
+    var N = +$("calibStage").dataset.n || 100;
+    if (!(m > 5 && m < 400)) { $("cReadout").textContent = "Digite a medida em milímetros que sua régua mostra para a linha de referência (ex.: 96)."; return; }
+    setDraft(draft.ppm * (N / m));
+    $("cMeasured").value = "";
+  });
+  $("cSave").addEventListener("click", function () {
+    state.ppm = draft.ppm; state.calibrated = true; state.calStale = false; state.calMethod = draft.method;
+    save(); closeCalib(); state.zoom = "1"; render();
+  });
+  $("cCancel").addEventListener("click", function () { closeCalib(); });
+  $("cReset").addEventListener("click", function () {
+    state.ppm = DEFAULT_PPM; state.calibrated = false; state.calStale = false; state.calMethod = null;
+    clearSaved(); draft.ppm = DEFAULT_PPM; renderCalib(); render();
+  });
+  $("openCalib").addEventListener("click", openCalib);
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-open-calib]")) openCalib(); });
+
+  var rt;
+  function onResize() {
+    clearTimeout(rt);
+    rt = setTimeout(function () {
+      if (state.calibrated) {
+        var c; try { c = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { c = null; }
+        var s = screenSig();
+        if (c && c.sig) state.calStale = c.sig.dpr !== s.dpr || c.sig.w !== s.w || c.sig.h !== s.h;
+      }
+      render(); if (!$("calib").hidden) renderCalib();
+    }, 120);
+  }
+  window.addEventListener("resize", onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+
+  load();
+  setMode(location.hash === "#tecnico" ? "tech" : "simple", true);
+  window.addEventListener("hashchange", function () { setMode(location.hash === "#tecnico" ? "tech" : "simple", true); });
+})();
+</script>
